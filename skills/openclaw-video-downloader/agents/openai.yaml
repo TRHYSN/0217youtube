@@ -1,0 +1,3 @@
+display_name: Video Downloader
+short_description: Download videos with stable retries and human/ai modes.
+default_prompt: Download and process videos using the openclaw-video-downloader skill scripts.

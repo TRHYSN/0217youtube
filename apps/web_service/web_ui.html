@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Downloader UI</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --line: #d1d5db;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 14px/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 40%);
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 20px auto;
+      padding: 0 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .sub {
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+    .grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    .col-2 { grid-column: span 2; }
+    @media (max-width: 860px) {
+      .col-6, .col-4, .col-3, .col-2 { grid-column: span 12; }
+    }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: #1f2937;
+      margin-top: 3px;
+    }
+    .btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      background: #374151;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.primary { background: var(--accent); }
+    button.primary:hover { background: var(--accent-dark); }
+    button:disabled { opacity: .55; cursor: default; }
+    #status { color: var(--muted); margin-left: auto; font-weight: 600; }
+    #log {
+      width: 100%;
+      min-height: 280px;
+      background: #0b1220;
+      color: #d1d5db;
+      border-radius: 8px;
+      padding: 10px;
+      border: 1px solid #1f2937;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1 class="title">Video Downloader</h1>
+      <p class="sub">Local HTML UI for <code>download_videos.py</code></p>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="col-12">
+          <label for="urls" title="支持同时输入多个视频或播放列表链接/支持同时输入多个视频或播放列表链接">URLs (one per line) / 视频链接 (每行一个)</label>
+          <textarea id="urls" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+        </div>
+
+        <div class="col-6">
+          <label for="outdir" title="视频下载保存的本地文件夹路径/视频下载保存的本地文件夹路径">Output dir / 保存目录</label>
+          <input id="outdir" type="text" value="downloads">
+        </div>
+        <div class="col-6">
+          <label for="mode" title="Human: 适合直接观看(MP4+内嵌字幕) | AI: 适合后期处理(最高画质MKV+JSON元数据) / Human: 适合直接观看(MP4+内嵌字幕) | AI: 适合后期处理(最高画质MKV+JSON元数据)">Mode / 模式</label>
+          <select id="mode">
+            <option value="human">human (最佳观看 / best for watching)</option>
+            <option value="ai">ai (原始高质量 / raw quality)</option>
+          </select>
+        </div>
+
+        <div class="col-3"><label class="check" title="如果链接是播放列表，则下载整个列表/如果链接是播放列表，则下载整个列表"><input id="playlist" type="checkbox">Download Playlist / 下载列表</label></div>
+        <div class="col-3"><label class="check" title="仅提取并保存音频文件 (MP3)/仅提取并保存音频文件 (MP3)"><input id="audio_only" type="checkbox">Audio Only / 仅音频</label></div>
+        <div class="col-3"><label class="check" title="下载并尝试嵌入字幕/下载并尝试嵌入字幕"><input id="subs" type="checkbox" checked>Download Subs / 下载字幕</label></div>
+        <div class="col-3"><label class="check" title="如果本地已有该视频，但画质低于当前能获取到的画质，则重新下载/如果本地已有该视频，但画质低于当前能获取到的画质，则重新下载"><input id="overwrite_if_better" type="checkbox" checked>Overwrite if better / 自动升级画质</label></div>
+      </div>
+    </div>
+
+    <details class="card" style="cursor: pointer; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);">
+      <summary style="font-weight: 700; font-size: 16px; margin-bottom: 8px; user-select: none;">⚙️ Advanced Options / 高级选项</summary>
+      <div class="grid" style="margin-top: 12px; cursor: default;">
+        <div class="col-4">
+          <label for="input_file" title="包含URL列表的本地文本文件/包含URL列表的本地文本文件">Input file / 批量链接文件</label>
+          <input id="input_file" type="text" placeholder="urls.txt">
+        </div>
+        <div class="col-4">
+          <label for="max_height" title="限制最高分辨率，例如 1080/限制最高分辨率，例如 1080">Max height / 最高分辨率</label>
+          <input id="max_height" type="number" placeholder="1080">
+        </div>
+        <div class="col-4">
+          <label for="sub_langs" title="需要下载的字幕语言代码/需要下载的字幕语言代码">Subtitle langs / 字幕语言</label>
+          <input id="sub_langs" type="text" value="en-US,en,en-orig,zh-Hans,zh-Hant,zh">
+        </div>
+
+        <div class="col-3">
+          <label for="proxy" title="通过代理服务器下载/通过代理服务器下载">Proxy / 代理</label>
+          <input id="proxy" type="text" placeholder="http://127.0.0.1:7890">
+        </div>
+        <div class="col-3">
+          <label for="impersonate" title="伪装成特定浏览器以绕过反爬机制/伪装成特定浏览器以绕过反爬机制">Impersonate / 浏览器伪装</label>
+          <input id="impersonate" type="text" value="chrome-136">
+        </div>
+        <div class="col-3">
+          <label for="retries" title="下载失败时的重试次数/下载失败时的重试次数">Retries / 重试次数</label>
+          <input id="retries" type="number" value="15">
+        </div>
+        <div class="col-3">
+          <label for="retry_sleep" title="下载失败时的重试间隔策略/下载失败时的重试间隔策略">Retry sleep / 重试间隔</label>
+          <input id="retry_sleep" type="text" value="http:exp=1:30">
+        </div>
+
+        <div class="col-6">
+          <label for="cookies_from_browser" title="从本地浏览器读取Cookie，用于下载会员/限制视频/从本地浏览器读取Cookie，用于下载会员/限制视频">Cookies from browser / 读取浏览器Cookie</label>
+          <input id="cookies_from_browser" type="text" placeholder="edge/chrome/firefox">
+        </div>
+        <div class="col-6">
+          <label for="cookies" title="使用指定的 netscape 格式 cookie 文件/使用指定的 netscape 格式 cookie 文件">Cookies file / Cookie文件</label>
+          <input id="cookies" type="text" placeholder="C:\path\cookies.txt">
+        </div>
+
+        <div class="col-3">
+          <label for="sleep_requests">Sleep requests (s)</label>
+          <input id="sleep_requests" type="text" value="1.5">
+        </div>
+        <div class="col-3">
+          <label for="sleep_subtitles">Sleep subtitles (s)</label>
+          <input id="sleep_subtitles" type="text" value="2">
+        </div>
+
+        <div class="col-6" style="display: flex; gap: 15px; align-items: center;">
+          <label class="check" title="强制覆盖所有已存在的文件/强制覆盖所有已存在的文件"><input id="overwrite" type="checkbox">Force Overwrite</label>
+          <label class="check" title="不下载自动生成的字幕/不下载自动生成的字幕"><input id="no_auto_subs" type="checkbox">No auto-subs</label>
+          <label class="check" title="下载额外的元数据如缩略图/下载额外的元数据如缩略图"><input id="metadata" type="checkbox">Metadata</label>
+          <label class="check" title="仅获取信息，不下载视频/仅获取信息，不下载视频"><input id="skip_download" type="checkbox">Skip download</label>
+        </div>
+      </div>
+    </details>
+
+    <div class="card">
+      <div class="btns">
+        <button id="start" class="primary">Start</button>
+        <button id="stop">Stop</button>
+        <button id="clear">Clear Log</button>
+        <div id="status">Status: idle</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = { cursor: 0, running: false };
+    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
+
+    const $ = (id) => document.getElementById(id);
+    const logBox = $("log");
+
+    function getVal(id) {
+      return $(id).value.trim();
+    }
+    function getBool(id) {
+      return $(id).checked;
+    }
+    function appendLog(text) {
+      if (!text) return;
+      logBox.textContent += text + "\n";
+      if (logBox.textContent.length > 500000) {
+        logBox.textContent = logBox.textContent.slice(-300000);
+      }
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    async function callApi(path, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(API_BASE + path, opts);
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+      if (!contentType.includes("application/json")) {
+        const text = (await res.text()).slice(0, 120).replace(/\s+/g, " ");
+        throw new Error("API did not return JSON: " + text);
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "request failed");
+      return data;
+    }
+
+    function payloadFromForm() {
+      const urls = $("urls").value
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      return {
+        urls,
+        mode: getVal("mode"),
+        outdir: getVal("outdir"),
+        input_file: getVal("input_file"),
+        max_height: getVal("max_height"),
+        sub_langs: getVal("sub_langs"),
+        impersonate: getVal("impersonate"),
+        proxy: getVal("proxy"),
+        retries: getVal("retries"),
+        retry_sleep: getVal("retry_sleep"),
+        sleep_requests: getVal("sleep_requests"),
+        sleep_subtitles: getVal("sleep_subtitles"),
+        cookies: getVal("cookies"),
+        cookies_from_browser: getVal("cookies_from_browser"),
+        playlist: getBool("playlist"),
+        overwrite_if_better: getBool("overwrite_if_better"),
+        overwrite: getBool("overwrite"),
+        audio_only: getBool("audio_only"),
+        skip_download: getBool("skip_download"),
+        subs: getBool("subs"),
+        no_auto_subs: getBool("no_auto_subs"),
+        metadata: getBool("metadata")
+      };
+    }
+
+    function refreshButtons() {
+      $("start").disabled = state.running;
+      $("stop").disabled = !state.running;
+      $("status").textContent = "Status: " + (state.running ? "running" : "idle");
+    }
+
+    async function pollStatus() {
+      try {
+        const data = await callApi("/api/status");
+        state.running = !!data.running;
+        refreshButtons();
+      } catch (err) {
+        appendLog("[error] status: " + err.message);
+      }
+    }
+
+    async function pollLogs() {
+      try {
+        const data = await callApi("/api/logs?after=" + state.cursor);
+        for (const line of data.lines || []) {
+          appendLog(line.text);
+        }
+        state.cursor = data.cursor || state.cursor;
+      } catch (err) {
+        appendLog("[error] logs: " + err.message);
+      }
+    }
+
+    $("start").addEventListener("click", async () => {
+      try {
+        const data = await callApi("/api/start", "POST", payloadFromForm());
+        appendLog("[info] " + data.message);
+      } catch (err) {
+        appendLog("[error] " + err.message);
+      }
+      await pollStatus();
+    });
+
+    $("stop").addEventListener("click", async () => {
+      try {
+        const data = await callApi("/api/stop", "POST", {});
+        appendLog("[info] " + data.message);
+      } catch (err) {
+        appendLog("[error] " + err.message);
+      }
+      await pollStatus();
+    });
+
+    $("clear").addEventListener("click", async () => {
+      logBox.textContent = "";
+      state.cursor = 0;
+      try {
+        await callApi("/api/clear_logs", "POST", {});
+      } catch (err) {
+        appendLog("[error] clear: " + err.message);
+      }
+    });
+
+    refreshButtons();
+    if (window.location.protocol === "file:") {
+      appendLog("[warn] You opened HTML directly. Backend API target: http://127.0.0.1:8000");
+    }
+    pollStatus();
+    pollLogs();
+    setInterval(pollStatus, 1000);
+    setInterval(pollLogs, 800);
+  </script>
+</body>
+</html>
